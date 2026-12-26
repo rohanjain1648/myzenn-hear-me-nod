@@ -195,7 +195,7 @@ export function CameraRail({ children }: { children?: ReactNode }) {
           </Button>
           {!simulated && (
             <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-              Video stays on this computer. Auto-pauses at {settings.sessionCapMin} min to save credits.
+              Video stays on this computer. Auto-pauses at {s.capMin ?? settings.sessionCapMin} min to save credits.
               {s.capabilities.cardio && (
                 <>
                   {' '}

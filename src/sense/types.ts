@@ -93,6 +93,8 @@ export interface SenseState {
    * signals are on; we count the replies so it is visible, never hidden.
    */
   insightsReceived: number;
+  /** Minutes until this session stops by itself; null = no limit. */
+  capMin: number | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -127,7 +129,14 @@ export interface RawExpression {
   scores: Partial<Record<ExpressionKey, number>>;
 }
 
+/** One frame of face geometry (MediaPipe numbering, picture coordinates). */
+export interface RawLandmarks {
+  tUs: number;
+  points: ArrayLike<readonly [number, number]>;
+}
+
 export interface MetricsPacket {
+  landmarks?: RawLandmarks[];
   breathingRate?: RawMeasurement[];
   chest?: RawMeasurement[];
   abdomen?: RawMeasurement[];
@@ -156,6 +165,8 @@ export interface StartOptions {
   cardio: boolean;
   face: boolean;
   eda: boolean;
+  /** 478-point face geometry. Requested only by Hear Me Nod. */
+  landmarks?: boolean;
   /** Browser camera deviceId to use; null = system default camera. */
   cameraId?: string | null;
 }

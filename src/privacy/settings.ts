@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { DEFAULT_CUES, type Cue } from '@/tools/hear-me-nod/cues';
 
 // Everything here lives in this device's local app storage only.
 // Nothing is synced or uploaded. "Delete all my data" removes it.
@@ -6,7 +7,8 @@ import { useSyncExternalStore } from 'react';
 // v2: discloses Presage LLM Insights (pulse / HRV / breathing-rate numbers the
 // SDK sends to Presage while heart signals are on). Bumping the version asks
 // everyone who agreed to v1 to read and agree again.
-export const CONSENT_VERSION = 2;
+// v3: discloses Hear Me Nod (face geometry, and live cue sharing by link).
+export const CONSENT_VERSION = 3;
 
 export interface Settings {
   consentAcceptedAt: string | null;
@@ -37,6 +39,9 @@ export interface Settings {
   showPreview: boolean;
   /** MyBreath Live says "breathe in" / "breathe out" with an offline system voice. */
   voiceGuide: boolean;
+  /** Hear Me Nod: which cues to share, and the name listeners hear. */
+  nodCues: Cue[];
+  nodName: string;
   /** Seconds of live Presage measurement used on this device (credit estimate). */
   liveSecondsUsed: number;
 }
@@ -56,6 +61,8 @@ const DEFAULTS: Settings = {
   sessionCapMin: 5,
   showPreview: true,
   voiceGuide: true,
+  nodCues: DEFAULT_CUES,
+  nodName: '',
   liveSecondsUsed: 0,
 };
 

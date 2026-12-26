@@ -2,20 +2,22 @@ import { useEffect, useState } from 'react';
 import { Shield } from 'lucide-react';
 import { Home } from '@/pages/Home';
 import { Privacy } from '@/pages/Privacy';
+import { HearMeNod } from '@/tools/hear-me-nod/HearMeNod';
 import { BreathLive } from '@/tools/breath-live/BreathLive';
 import { Heartsong } from '@/tools/heartsong/Heartsong';
 import { StagePulse } from '@/tools/stage-pulse/StagePulse';
 import { useSenseState } from '@/sense/session';
 import { cn } from '@/lib/cn';
 
-type Route = 'home' | 'breath' | 'heartsong' | 'stage' | 'privacy';
+type Route = 'home' | 'nod' | 'breath' | 'heartsong' | 'stage' | 'privacy';
 
 function routeFromHash(): Route {
   const r = window.location.hash.replace(/^#\/?/, '');
-  return (['breath', 'heartsong', 'stage', 'privacy'] as const).includes(r as never) ? (r as Route) : 'home';
+  return (['nod', 'breath', 'heartsong', 'stage', 'privacy'] as const).includes(r as never) ? (r as Route) : 'home';
 }
 
 const NAV: { route: Route; label: string }[] = [
+  { route: 'nod', label: 'Hear Me Nod' },
   { route: 'breath', label: 'MyBreath Live' },
   { route: 'heartsong', label: 'Heartsong' },
   { route: 'stage', label: 'MyStage Pulse' },
@@ -75,6 +77,7 @@ export default function App() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
         {route === 'home' && <Home />}
+        {route === 'nod' && <HearMeNod />}
         {route === 'breath' && <BreathLive />}
         {route === 'heartsong' && <Heartsong />}
         {route === 'stage' && <StagePulse />}

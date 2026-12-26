@@ -38,12 +38,16 @@ const SECTIONS: { title: string; body: ReactNode }[] = [
     body: 'While heart signals are on, the Presage SDK automatically sends a short series of numbers (pulse rate, heart-rhythm variability and breathing rate, never video or images) to Presage\'s analytics service, where an AI model writes wellness check-ins ("LLM Insights"): when readings first settle, then about once a minute. This is built into the SDK and has no separate switch. MyZenn Sense does not show those automatic check-ins, but the camera panel counts them. If the AI reflection is on, MyBreath Live also sends one request at the end of a session: our short prompt with your starting and ending breathing pace, and Presage replies with a reflection that is shown only if it stays within wellness language. Presage\'s privacy policy governs that data. Turn heart signals off below to use breathing and face signals only.',
   },
   {
+    title: 'Hear Me Nod',
+    body: 'This tool also asks the SDK for face landmarks (points that outline your face). They are used on this computer to notice movements, then thrown away. If you press Start sharing, the app sends short messages to anyone with your link: the movements you ticked, the name you typed, whether you are talking, whether the camera can see you, and, if you tick Quiet presence, how full your breath is. Messages are encrypted on this computer with a key that exists only in the link, pass through two public relays (EMQX and HiveMQ) that cannot read them, and are not stored. The relays can see internet addresses and timing. You see who is listening, can pause at any time, and stopping the camera ends sharing. This tool never asks for pulse or HRV. Your smile setting is forgotten when you leave the tool.',
+  },
+  {
     title: 'Storage, retention and deletion',
     body: 'Live readings exist only in memory and are discarded when the session ends. If you turn on session history, only summary numbers (for example breathing 14 to 7 per minute) are kept in this app\'s local storage, capped at 50 sessions, never video or conversation text. Delete all my data removes history, settings and consent.',
   },
   {
     title: 'Sharing and AI',
-    body: 'Apart from the Presage check-ins above, nothing is shared with anyone. The optional AI partner in MyStage Pulse is off by default. When you turn it on and have added a key, the conversation text you type and one word describing your state ("settled" or "tense") are sent to Groq to write the partner\'s replies. OpenAI receives the same text only if Groq cannot answer. No video, images or raw readings are ever sent.',
+    body: 'Apart from the Presage check-ins and Hear Me Nod sharing described above, nothing is shared with anyone. The optional AI partner in MyStage Pulse is off by default. When you turn it on and have added a key, the conversation text you type and one word describing your state ("settled" or "tense") are sent to Groq to write the partner\'s replies. OpenAI receives the same text only if Groq cannot answer. No video, images or raw readings are ever sent.',
   },
   {
     title: 'Not a medical device',

@@ -19,13 +19,14 @@ const EXPRESSION_BY_TYPE: Record<number, ExpressionKey> = {
   8: 'surprise',
 };
 
-// MetricType codes. We request only what the tools use: no arterial
-// pressure trace and no 478-point face mesh.
+// MetricType codes. We request only what the open tool uses. No tool asks for
+// the arterial pressure trace; only Hear Me Nod asks for face landmarks.
 const METRIC = {
   CHEST_BREATHING: 0,
   ABDOMEN_BREATHING: 1,
   BREATHING_RATE: 2,
   EDA_TRACE: 10,
+  FACE_LANDMARKS: 11,
   BLINKING: 12,
   TALKING: 13,
   EXPRESSIONS: 14,
@@ -103,6 +104,14 @@ export function normalizeMetrics(metrics: AnyRecord): MetricsPacket {
   }
   if (face?.talking?.length) {
     packet.talking = (face.talking as AnyRecord[]).map((b) => ({ tUs: toNumber(b.timestamp), detected: !!b.detected }));
+  }
+  if (face?.landmarks?.length) {
+    packet.landmarks = (face.landmarks as AnyRecord[])
+      .filter((l) => (l.value?.length ?? 0) >= 468)
+      .map((l) => ({
+        tUs: toNumber(l.timestamp),
+        points: (l.value as AnyRecord[]).map((p) => [Number(p.x), Number(p.y)] as const),
+      }));
   }
   return packet;
 }
@@ -212,6 +221,7 @@ export class PresageSource implements SignalSource {
     const requested: number[] = [METRIC.CHEST_BREATHING, METRIC.ABDOMEN_BREATHING, METRIC.BREATHING_RATE];
     if (options.cardio) requested.push(METRIC.PULSE_RATE, METRIC.HRV);
     if (options.face) requested.push(METRIC.BLINKING, METRIC.TALKING, METRIC.EXPRESSIONS);
+    if (options.landmarks) requested.push(METRIC.FACE_LANDMARKS);
     if (options.eda) requested.push(METRIC.EDA_TRACE);
 
     const sdk = new sdkModule.SmartSpectraSDK({

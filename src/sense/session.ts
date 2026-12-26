@@ -59,6 +59,10 @@ export interface ToolSignals {
   face: boolean;
   /** EDA proxy (skin-response estimate). Only MyStage Pulse asks for it. */
   eda?: boolean;
+  /** Face geometry. Only Hear Me Nod asks for it. */
+  landmarks?: boolean;
+  /** Lets a tool run longer than the credit-saving default, e.g. for a conversation. */
+  capMin?: number;
 }
 
 export async function startSession(options: ToolSignals) {
@@ -66,12 +70,13 @@ export async function startSession(options: ToolSignals) {
   const { kind } = plannedSource(config);
   const settings = getSettings();
   const source = kind === 'presage' ? new PresageSource() : new SimulatedSource();
-  const capMs = kind === 'presage' ? settings.sessionCapMin * 60_000 : null;
+  const capMs = kind === 'presage' ? (options.capMin ?? settings.sessionCapMin) * 60_000 : null;
   await engine.start(source, {
     // The user can switch heart signals off; tools then run on breathing and face only.
     cardio: options.cardio && settings.heartSignals,
     face: options.face,
     eda: !!options.eda,
+    landmarks: options.landmarks,
     cameraId: settings.cameraId,
     capMs,
   });

@@ -28,6 +28,16 @@ The SmartSpectra SDK has a built-in feature called LLM Insights. Presage's docum
 - Storage, retention and deletion of that data on Presage's side are governed by [Presage's privacy policy](https://presagetech.com/legal/privacy-policy). The SDK docs set no fixed retention period.
 - Consent version 2 added this disclosure, so anyone who agreed to the earlier version is asked again.
 
+### Hear Me Nod (sharing by link)
+
+- **On this computer:** face landmarks (points that outline your face), expression, talking and chest movement are used to notice movements, then discarded. This tool never requests pulse or HRV.
+- **Shared only after you press Start sharing:** the movements you ticked, the name you typed, whether you are talking, whether the camera can see you, whether you have paused, and, only if you tick Quiet presence, a 0 to 1 value for how full your breath is. Never video, images or landmarks.
+- **Who receives it:** anyone with the link. The app shows the names listeners give. A listener's name is sent back to you the same way.
+- **How it travels:** each message is encrypted on your computer (AES-GCM). The key is only in the link, after the `#`. Messages pass through two public MQTT relays, EMQX and HiveMQ, which cannot read them but can see internet addresses, timing and message size.
+- **Retention:** messages are sent without the relays' "retain" option, and neither side saves them. Your calibrated smile is forgotten when you leave the tool. Your name and ticked movements are kept in local settings until you delete them.
+- **Stopping:** Pause stops cues at once. Stop sharing, Stop camera or closing the tool ends the room, and the next link has a new key.
+- Consent version 3 added this disclosure, so anyone who agreed earlier is asked again.
+
 ## Storage, retention and deletion
 
 | Data | Stored? | Where | How long |
@@ -46,7 +56,7 @@ The SmartSpectra SDK has a built-in feature called LLM Insights. Presage's docum
 
 ## Sharing
 
-Apart from the Presage LLM Insights flow above, and the optional AI partner below, nothing is shared with anyone. There are no analytics, no accounts and no cloud sync.
+Apart from the Presage LLM Insights flow and Hear Me Nod sharing described above, and the optional AI partner below, nothing is shared with anyone. There are no analytics, no accounts and no cloud sync.
 
 ## Optional AI service
 

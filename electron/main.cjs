@@ -36,7 +36,7 @@ const sdkVersion = require('@smartspectra/node-sdk/package.json').version;
 // ---------------------------------------------------------------------------
 // Keys: read from a local, git-ignored .env file (or the process environment).
 // ---------------------------------------------------------------------------
-const KEY_NAMES = ['PRESAGE_API_KEY', 'GROQ_API_KEY', 'GROQ_MODEL', 'OPENAI_API_KEY', 'OPENAI_MODEL'];
+const KEY_NAMES = ['PRESAGE_API_KEY', 'GROQ_API_KEY', 'GROQ_MODEL', 'OPENAI_API_KEY', 'OPENAI_MODEL', 'LISTEN_URL'];
 
 function loadEnv() {
   const values = {};
@@ -91,6 +91,7 @@ function registerIpc() {
     platform: process.platform,
     sdkVersion,
     appVersion: app.getVersion(),
+    listenUrl: /^https:\/\/[^#\s]+$/.test(env.LISTEN_URL || '') ? env.LISTEN_URL : null,
   }));
 
   ipcMain.handle('sense:presage-key', () => env.PRESAGE_API_KEY || null);
@@ -200,6 +201,8 @@ function createWindow() {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // Hear Me Nod runs behind a call window; hidden windows are otherwise slowed down.
+      backgroundThrottling: false,
     },
   });
 
@@ -257,7 +260,8 @@ app.whenReady().then(() => {
     const url = (details && details.requestingUrl) || (wc && wc.getURL()) || '';
     const mediaTypes = (details && details.mediaTypes) || [];
     const cameraOnly = mediaTypes.length === 1 && mediaTypes[0] === 'video';
-    callback(permission === 'media' && cameraOnly && isAppOrigin(url));
+    // Writing plain text to the clipboard is for the Copy link button.
+    callback(isAppOrigin(url) && ((permission === 'media' && cameraOnly) || permission === 'clipboard-sanitized-write'));
   });
 
   // Permission *checks* (no camera is opened): lets the camera picker see real

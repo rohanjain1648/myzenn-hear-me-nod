@@ -6,6 +6,7 @@ import { Button } from './Button';
 const DOES = [
   'Uses your camera only while a tool is open and you have pressed its Start button (or Check my setup).',
   'Reads breathing, heart rate, heart rhythm, blinks, talking, facial expression and (in MyStage Pulse) a skin-response estimate from the video, on this computer.',
+  'In Hear Me Nod, also reads the shape and position of your face to notice smiles, nods and head-shakes. Nothing is shared until you press Start sharing. Then the movements you ticked, your name and whether you are talking or in view go, encrypted, to anyone who has your link.',
   'Shows a red "Camera on" light whenever it is measuring. Stop camera turns it off instantly.',
   'With heart signals on, the Presage SDK also sends pulse, heart-rhythm and breathing-rate numbers (never video) to Presage, whose AI writes wellness check-ins. This is built into the SDK. MyBreath Live can also ask Presage for one short AI reflection when you finish. You can turn either off in Privacy & settings.',
 ];

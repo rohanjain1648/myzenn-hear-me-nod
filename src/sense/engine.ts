@@ -4,6 +4,7 @@ import type {
   ExpressionKey,
   ExpressionReading,
   MetricsPacket,
+  RawLandmarks,
   OptionalSignal,
   Phase,
   SenseError,
@@ -68,6 +69,7 @@ function initialState(): SenseState {
     deniedSignals: [],
     stopReason: null,
     insightsReceived: 0,
+    capMin: null,
   };
 }
 
@@ -83,6 +85,9 @@ export class SenseEngine {
   private listeners = new Set<Listener>();
   private blinkListeners = new Set<(tMs: number) => void>();
   private endListeners = new Set<(end: SessionEnd) => void>();
+  private faceListeners = new Set<(frame: RawLandmarks) => void>();
+  /** Newest sample time already handled, per signal. The SDK can resend overlapping windows. */
+  private seenUs: Record<string, number> = {};
   private insightListeners = new Set<(requestId: number, buf: Uint8Array) => void>();
   private chest: TracePoint[] = [];
   private eda: TracePoint[] = [];
@@ -121,6 +126,21 @@ export class SenseEngine {
   /** EDA proxy trace (skin-response estimate) for the last `windowMs`. */
   getEda(windowMs = 30_000): TracePoint[] {
     return sliceWindow(this.eda, windowMs);
+  }
+
+  /** Every face-geometry frame, as it arrives (not throttled). */
+  onFace(fn: (frame: RawLandmarks) => void): () => void {
+    this.faceListeners.add(fn);
+    return () => this.faceListeners.delete(fn);
+  }
+
+  /** Drops samples at or before the newest one already handled for this signal. */
+  private fresh<T extends { tUs: number }>(key: string, list: T[] | undefined): T[] {
+    if (!list?.length) return [];
+    let seen = this.seenUs[key] ?? -Infinity;
+    const out = list.filter((x) => (x.tUs > seen ? ((seen = x.tUs), true) : false));
+    this.seenUs[key] = seen;
+    return out;
   }
 
   onInsight(fn: (requestId: number, buf: Uint8Array) => void): () => void {
@@ -166,6 +186,7 @@ export class SenseEngine {
     this.originUs = startedAt * 1000;
     this.originChecked = false;
     this.lastBlink = false;
+    this.seenUs = {};
     this.capMs = options.capMs ?? null;
     this.source = source;
     this.state = {
@@ -174,6 +195,7 @@ export class SenseEngine {
       source: source.kind,
       startedAt,
       capabilities: { cardio: options.cardio, face: options.face, eda: options.eda },
+      capMin: this.capMs ? Math.round(this.capMs / 60_000) : null,
     };
     this.notify(true);
 
@@ -192,6 +214,7 @@ export class SenseEngine {
         cardio: options.cardio,
         face: options.face,
         eda: options.eda,
+        landmarks: options.landmarks,
         cameraId: options.cameraId ?? null,
       });
     } catch (err) {
@@ -268,12 +291,13 @@ export class SenseEngine {
   private ingest(packet: MetricsPacket) {
     const next: Partial<SenseState> = {};
 
-    if (packet.chest?.length) {
-      appendTrimmed(this.chest, packet.chest.map((m) => ({ t: this.rel(m.tUs), v: m.value })), CHEST_KEEP_MS);
+    const chest = this.fresh('chest', packet.chest);
+    if (chest.length) {
+      appendTrimmed(this.chest, chest.map((m) => ({ t: this.rel(m.tUs), v: m.value })), CHEST_KEEP_MS);
     }
 
     if (packet.eda?.length) {
-      const points = packet.eda.filter((m) => Number.isFinite(m.value)).map((m) => ({ t: this.rel(m.tUs), v: m.value }));
+      const points = this.fresh('eda', packet.eda).filter((m) => Number.isFinite(m.value)).map((m) => ({ t: this.rel(m.tUs), v: m.value }));
       if (points.length) appendTrimmed(this.eda, points, EDA_KEEP_MS);
     }
 
@@ -308,9 +332,10 @@ export class SenseEngine {
       this.pushHistory(this.history.happy, reading.t, scores.happy, true);
     }
 
-    if (packet.blinking?.length) {
+    const blinking = this.fresh('blinking', packet.blinking);
+    if (blinking.length) {
       let count = this.state.blinkCount;
-      for (const b of packet.blinking) {
+      for (const b of blinking) {
         if (b.detected && !this.lastBlink) {
           count++;
           const t = this.rel(b.tUs);
@@ -325,6 +350,9 @@ export class SenseEngine {
     if (lastTalk && lastTalk.detected !== this.state.talking) next.talking = lastTalk.detected;
 
     if (Object.keys(next).length) this.patch(next);
+
+    // After the patch, so listeners see the expression and talking values of this packet.
+    for (const frame of this.fresh('landmarks', packet.landmarks)) for (const fn of this.faceListeners) fn(frame);
   }
 
   private pushHistory(series: TracePoint[], t: number, v: number, stable: boolean) {

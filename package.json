@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "app": "npm run build && node scripts/launch-electron.mjs",
     "app:dev": "node scripts/launch-electron.mjs --dev",
+    "listen": "vite preview --port 4174 --strictPort",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "smoke": "npm run build && node scripts/launch-electron.mjs --smoke"
@@ -24,6 +25,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^12.26.2",
     "lucide-react": "^0.462.0",
+    "mqtt": "^5.18.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.6.0"

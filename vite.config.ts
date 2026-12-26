@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 // production builds: the Vite dev server needs inline scripts for HMR.
 // - worker-src blob: is required by the SmartSpectra renderer SDK (frame pump).
 // - media-src blob: lets the camera preview render.
-// - connect-src 'self': the renderer never talks to the network. The SDK
-//   authenticates from the main process; the optional AI partner also runs
-//   in the main process.
+// - connect-src: the page itself only reaches the two relays Hear Me Nod uses
+//   while someone is sharing. The SDK and the optional AI partner connect from
+//   the main process.
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -18,7 +18,7 @@ const CSP = [
   "font-src 'self' data:",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
-  "connect-src 'self'",
+  "connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884",
 ].join('; ');
 
 function electronHtml(): Plugin {
@@ -41,7 +41,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: { port: 5173, strictPort: true },
-  build: { outDir: 'dist', target: 'chrome120', chunkSizeWarningLimit: 1500 },
+  build: { outDir: 'dist', target: 'chrome120', chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'listen.html'] } },
   // Worker threads instead of child processes: lighter on Windows.
   test: { environment: 'node', pool: 'threads', include: ['src/**/*.test.ts', 'electron/**/*.test.ts'] },
 });

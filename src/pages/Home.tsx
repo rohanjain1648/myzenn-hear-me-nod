@@ -1,6 +1,7 @@
 import { Lock } from 'lucide-react';
 import { useSettings } from '@/privacy/settings';
 import { plannedSource, useAppConfig } from '@/sense/session';
+import { NodFace, type FacePose } from '@/tools/hear-me-nod/NodFace';
 import { Notice } from '@/components/Notice';
 
 interface Tool {
@@ -49,6 +50,15 @@ const TOOLS: Tool[] = [
   },
 ];
 
+/** A slow loop for the front page: nod, nod, smile. Still for people who prefer less motion. */
+const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hello(): FacePose {
+  const s = calm ? 3 : (performance.now() / 1000) % 6;
+  const nod = s < 1.2 ? Math.sin((s / 1.2) * Math.PI * 2) ** 2 : 0;
+  const smile = s > 1.4 && s < 5 ? Math.min(1, (s - 1.4) * 2.5, (5 - s) * 2.5) : 0;
+  return { yaw: 0, pitch: nod * 0.8, roll: 0, smile, brow: 0, seen: true };
+}
+
 export function Home() {
   const config = useAppConfig();
   useSettings();
@@ -56,15 +66,23 @@ export function Home() {
 
   return (
     <div className="animate-fade-in-up">
-      <header className="max-w-2xl">
-        <h1 className="text-5xl font-semibold leading-[1.05] tracking-tight">Sanctuary tools that listen to your body.</h1>
-        <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-          Your camera reads your breathing, heartbeat and expression, quietly and on this computer, so each tool can respond to
-          how you actually are right now.
-        </p>
+      <header className="flex flex-col items-center justify-between gap-10 md:flex-row md:pr-16">
+        <div className="max-w-xl flex-1">
+          <h1 className="text-5xl font-semibold leading-[1.05] tracking-tight">Let a friend who can't see you hear you nod.</h1>
+          <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
+            On a call, a nod is silent. Hear Me Nod turns your smile, nod and head-shake into soft sounds that a blind or
+            low-vision friend hears live. Only the movements are shared, never your video.
+          </p>
+          <a href="#/nod" className="mt-7 inline-flex rounded-xl bg-primary px-7 py-3.5 font-medium text-primary-foreground hover:bg-primary/90">
+            Open Hear Me Nod
+          </a>
+        </div>
+        <NodFace pose={hello} label="A round face nodding, then smiling" className="w-72 shrink-0" />
       </header>
 
-      <div className="mt-12 grid gap-5 md:grid-cols-3">
+      <h2 className="mt-16 text-2xl font-semibold">Quiet tools for yourself</h2>
+
+      <div className="mt-5 grid gap-5 md:grid-cols-3">
         {TOOLS.map((tool) => (
           <a
             key={tool.route}
@@ -75,7 +93,7 @@ export function Home() {
               <img src={tool.image} alt="" className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
             </div>
             <div className="flex flex-1 flex-col p-5">
-              <h2 className="text-xl font-semibold">{tool.title}</h2>
+              <h3 className="text-xl font-semibold">{tool.title}</h3>
               <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{tool.line}</p>
               <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground" aria-label="Signals used">
                 {tool.signals.map((sig) => (

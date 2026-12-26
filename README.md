@@ -1,16 +1,41 @@
 # MyZenn Sense
 
-Three [MyZenn] Sanctuary tools that listen to your body through your camera, powered by the
+**Hear Me Nod** plays your smile, nod and head-shake as sound for a friend who can't see your face. It comes with three quiet
+tools for yourself. All four read live signals from your camera, powered by the
 [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs). It's a desktop app (Electron), and every signal is
 processed on your computer.
 
 | Tool | What it does | Live Presage signals |
 | --- | --- | --- |
+| **Hear Me Nod** | Turns head and face movements into soft sounds, words or vibration for a blind or low-vision friend, live over an encrypted link. | Face landmarks, expressions, talking, chest breathing trace, validation status |
 | **MyBreath Live** | A breathing guide that starts at *your* measured pace, then slows a step each time your breathing keeps up, towards about 6 breaths a minute. A dotted ring shows your real chest movement against the guide. | Breathing rate, chest breathing trace, pulse, HRV |
 | **Heartsong** | An instrument your body plays. Your heartbeat keeps the tempo, each breath adds a note and swells a drone, blinks ring bells, and a smile brightens the key from minor to major. Settling into slow breathing resolves the music. | Pulse, breathing trace, blinking, expressions |
 | **MyStage Pulse** | Rehearse a hard conversation (7 scenarios, 3 difficulty levels). When your heart races, your partner pauses so you can take three breaths, counted from your chest movement. Afterwards you see how fast you settled. | Pulse, breathing, expressions, talking, EDA proxy |
 
 > Wellness practice only. It is not a medical device and makes no diagnosis or medical decisions. See [PRIVACY.md](PRIVACY.md).
+
+## Hear Me Nod
+
+On a call, a nod is silent. The person on camera opens Hear Me Nod and sends a private link. Their friend opens it on a phone or
+computer and hears each movement as it happens.
+
+- **Cues:** smile, nod and head-shake to start with. Head wobble, raised eyebrows and "quiet presence" (a faint sound that follows
+  real breathing during silences) are optional. The default is three because [a 2024 study](https://arxiv.org/abs/2410.21652) with
+  blind and low-vision people found five cues at once too many.
+- **It reports what your head did, not what you meant.** There are no emotion labels.
+- **Silence is never ambiguous.** When the SDK loses the face, the listener is told the camera can't see them.
+- **Built for listening:** sounds only, sounds and words, or words only through a screen reader's live region. `H` answers "How are
+  they now?". Several people can share into one room with the same link, and each has their own place from left to right.
+- **How detection works** (`src/tools/hear-me-nod/`): `features.ts` reduces SmartSpectra's 478 landmarks to a few numbers that
+  don't depend on distance or position. `detector.ts` looks for quick back-and-forth swings, and asks for bigger ones while the
+  SDK's talking flag is on. A smile combines mouth shape with the SDK's happiness score, but only if a six-second calibration shows
+  that score reacts to your smile.
+- **Check it works on you:** twelve prompts, then a table of what was right, missed or wrongly heard.
+- **The link** (`relay.ts`): short AES-GCM encrypted messages over two public MQTT relays. The key is only in the link.
+
+**Try it on one computer:** run `npm run app`, then `npm run listen` in a second terminal. Open Hear Me Nod, press Start sharing
+and open the link in a browser. For a friend elsewhere, host `dist/` on any https site and set `LISTEN_URL` in `.env`. With no
+camera or key, `npm run dev` runs everything with a simulated face.
 
 ## How it responds to human signals
 
@@ -112,6 +137,7 @@ Other commands:
 | Command | Purpose |
 | --- | --- |
 | `npm run app:dev` | Desktop app with hot reload |
+| `npm run listen` | Serves the Hear Me Nod listener page on this computer (after a build) |
 | `npm run dev` | Browser preview in practice mode (simulated signals, no camera) |
 | `npm test` | Unit tests (signal maths, pacer, Heartsong mapping, activation detector) |
 | `npm run smoke` | Boots the desktop app and checks the SDK wiring without opening the camera or using credits |
@@ -125,6 +151,9 @@ No login is needed.
 person in frame.
 
 ## Consent and data handling
+
+Hear Me Nod shares nothing until you press Start sharing. It then sends only the movements you ticked, your name, and whether you
+are talking or in view, encrypted, to people with your link. It never asks for pulse or HRV.
 
 Camera use requires an explicit consent screen and a Start press, and shows a visible "Camera on" indicator. Frames are processed
 on-device and video never leaves the computer. SDK telemetry is switched off. While heart signals are on, the SDK's built-in

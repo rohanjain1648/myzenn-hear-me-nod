@@ -17,6 +17,9 @@ interface StartGateProps {
   face: boolean;
   /** EDA proxy (skin-response estimate). */
   eda?: boolean;
+  /** Face geometry (Hear Me Nod). */
+  landmarks?: boolean;
+  capMin?: number;
   startLabel?: string;
   /** Runs synchronously inside the click (e.g. to unlock audio). */
   onBeforeStart?: () => void;
@@ -34,7 +37,7 @@ const VERDICT_TEXT: Record<ReadinessResult['verdict'], { title: string; tone: st
 type Pending = 'start' | 'check' | null;
 
 /** The intro panel every tool shows before the camera starts. Handles consent. */
-export function StartGate({ title, intro, cardio, face, eda = false, startLabel = 'Start camera', onBeforeStart, onStarted, children }: StartGateProps) {
+export function StartGate({ title, intro, cardio, face, eda = false, landmarks, capMin, startLabel = 'Start camera', onBeforeStart, onStarted, children }: StartGateProps) {
   useSettings();
   const config = useAppConfig();
   const [askConsent, setAskConsent] = useState(false);
@@ -55,7 +58,7 @@ export function StartGate({ title, intro, cardio, face, eda = false, startLabel 
     onBeforeStart?.();
     setStarting(true);
     try {
-      await startSession({ cardio, face, eda });
+      await startSession({ cardio, face, eda, landmarks, capMin });
       onStarted?.();
     } finally {
       setStarting(false);

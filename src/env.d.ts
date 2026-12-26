@@ -8,6 +8,8 @@ export interface SenseConfig {
   platform: string;
   sdkVersion: string;
   appVersion: string;
+  /** Address of the hosted listener page, from LISTEN_URL. Null = this computer only. */
+  listenUrl: string | null;
 }
 
 export interface StageTurn {

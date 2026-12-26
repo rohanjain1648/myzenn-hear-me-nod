@@ -6,6 +6,7 @@
 // (pulse 12 s, breathing 30 s, HRV 60 s), confidence ramps, blinks, and
 // physiology that responds to slow breathing and to stress.
 import { ValidationCodes } from '../guidance';
+import { facePoints, GESTURES, REST, type Gesture, type Pose } from './faceModel';
 import { encodeInsight } from '../insight';
 import type { ExpressionKey, MetricsPacket, RawDetection, RawMeasurement, SignalSource, SourceSink, StartOptions } from '../types';
 
@@ -27,7 +28,12 @@ export interface SimulatorControls {
   stressor(strength?: number): void;
   /** A few seconds of smiling. */
   smile(durationMs?: number): void;
+  /** Hear Me Nod practice: play a head gesture, or hold a face state. */
+  gesture(name: Gesture): void;
+  hold(what: Held, on: boolean): void;
 }
+
+export type Held = 'smile' | 'brow' | 'talking' | 'away';
 
 export class SimulatedSource implements SignalSource, SimulatorControls {
   readonly kind = 'simulated' as const;
@@ -54,6 +60,10 @@ export class SimulatedSource implements SignalSource, SimulatorControls {
   private blinkState = false;
   private follow: (() => number | null) | null = null;
 
+  private playing: { name: Gesture; start: number } | null = null;
+  private held: Record<Held, boolean> = { smile: false, brow: false, talking: false, away: false };
+  private level = { smile: 0, brow: 0 };
+
   private pendingChest: RawMeasurement[] = [];
   private pendingAbdomen: RawMeasurement[] = [];
   private pendingBlinks: RawDetection[] = [];
@@ -68,6 +78,31 @@ export class SimulatedSource implements SignalSource, SimulatorControls {
 
   smile(durationMs = 4000) {
     this.smileUntil = Date.now() + durationMs;
+  }
+
+  gesture(name: Gesture) {
+    this.playing = { name, start: Date.now() };
+  }
+
+  hold(what: Held, on: boolean) {
+    this.held[what] = on;
+    if (what === 'away') this.sink?.guidance(on ? ValidationCodes.noFace : ValidationCodes.ok);
+  }
+
+  /** A made-up face, sent through the same landmark path as the camera. */
+  private faceFrame(now: number) {
+    const ease = (v: number, on: boolean) => v + ((on ? 1 : 0) - v) * 0.22;
+    this.level.smile = ease(this.level.smile, this.held.smile || now < this.smileUntil);
+    this.level.brow = ease(this.level.brow, this.held.brow);
+    if (this.held.away) return;
+    const pose: Pose = { ...REST, ...this.level };
+    if (this.playing) {
+      const g = GESTURES[this.playing.name];
+      const s = (now - this.playing.start) / 1000;
+      if (s > g.secs) this.playing = null;
+      else Object.assign(pose, g.at(s));
+    }
+    this.sink?.metrics({ landmarks: [{ tUs: now * 1000, points: facePoints(pose, 0.6) }] });
   }
 
   async requestInsight(_prompt: string): Promise<number> {
@@ -88,7 +123,6 @@ export class SimulatedSource implements SignalSource, SimulatorControls {
     this.lastSlowEmit = this.startedAt;
     this.nextBlinkAt = this.startedAt + 2500;
     sink.capabilities({ cardio: options.cardio, face: options.face, eda: options.eda });
-    // Practice mode: talking is never simulated as true, nothing is sent anywhere.
     sink.phase('starting');
     sink.guidance(ValidationCodes.cameraTuning);
     await new Promise((r) => setTimeout(r, 500));
@@ -143,6 +177,8 @@ export class SimulatedSource implements SignalSource, SimulatorControls {
     const noise = (Math.random() - 0.5) * 0.35;
     this.pendingChest.push({ tUs, value: 100 + amplitude * breath + this.drift + noise, stable: this.elapsed() > 30_000 });
     this.pendingAbdomen.push({ tUs, value: 80 + amplitude * 0.8 * Math.sin(2 * Math.PI * this.phase - 0.4) + noise, stable: this.elapsed() > 30_000 });
+
+    if (this.options.landmarks) this.faceFrame(now);
 
     // Blinks every 2.5-6 s, ~180 ms long.
     if (this.options.face) {
@@ -209,8 +245,9 @@ export class SimulatedSource implements SignalSource, SimulatorControls {
         ];
       }
       if (this.options.face) {
-        const smiling = now < this.smileUntil || Math.random() < 0.015;
-        if (smiling && now >= this.smileUntil) this.smileUntil = now + 3500;
+        // In Hear Me Nod practice, only the buttons make the face smile.
+        const smiling = this.held.smile || now < this.smileUntil || (!this.options.landmarks && Math.random() < 0.015);
+        if (smiling && !this.held.smile && now >= this.smileUntil) this.smileUntil = now + 3500;
         const raw: Record<ExpressionKey, number> = {
           neutral: smiling ? 22 : 70,
           happy: smiling ? 70 : 6 + Math.random() * 4,
@@ -224,7 +261,7 @@ export class SimulatedSource implements SignalSource, SimulatorControls {
         const total = Object.values(raw).reduce((a, b) => a + b, 0);
         const scores = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, (v / total) * 100])) as Record<ExpressionKey, number>;
         packet.expression = [{ tUs, stable: elapsed > 2000, scores }];
-        packet.talking = [{ tUs, detected: false }];
+        packet.talking = [{ tUs, detected: this.held.talking }];
       }
     }
 
