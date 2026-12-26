@@ -1,6 +1,6 @@
 # Credits and prior work
 
-MyZenn Sense was started on 11 November 2026 for the DEV x Presage SmartSpectra SDK Challenge. The signal engine, the three tools, the Presage integration, the Electron app and all tests were written for this entry. The challenge asks entrants to credit any non-trivial reuse of prior work, so here it is.
+Hear Me Nod was built for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09). It runs on MyZenn Sense, the author's earlier app, which also provides MyBreath Live, Heartsong and MyStage Pulse.
 
 ## Reused from MyZenn (the author's own wellness platform, myzenn.com)
 

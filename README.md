@@ -164,5 +164,6 @@ AI partner sends only typed text and a one-word state, to Groq, or to OpenAI if 
 
 ## Credits
 
-Built for the DEV x Presage SmartSpectra SDK Challenge (November 2026) by Rohan Jain. Reused MyZenn assets and code are listed in
+Hear Me Nod was built by Rohan Jain for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09).
+Reused assets and code are listed in
 [CREDITS.md](CREDITS.md). MyZenn Sense code is MIT-licensed. The Presage SDK is proprietary and installed from npm.

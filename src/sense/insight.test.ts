@@ -3,10 +3,10 @@ import { decodeInsight, encodeInsight, reflectionPrompt, wellnessOnly } from './
 
 describe('Insight protobuf', () => {
   it('round-trips an analysis', () => {
-    const buf = encodeInsight({ requestId: 42, processedAt: '2026-11-12T10:00:00Z', analysis: 'Your breathing settled nicely.', type: 1 });
+    const buf = encodeInsight({ requestId: 42, processedAt: '2026-12-12T10:00:00Z', analysis: 'Your breathing settled nicely.', type: 1 });
     expect(decodeInsight(buf)).toEqual({
       requestId: 42,
-      processedAt: '2026-11-12T10:00:00Z',
+      processedAt: '2026-12-12T10:00:00Z',
       analysis: 'Your breathing settled nicely.',
       error: null,
       type: 1,
